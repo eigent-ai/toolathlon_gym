@@ -2,6 +2,7 @@ from typing import Dict, Any, List, Optional
 from utils.roles.task_agent import TaskStatus
 from utils.data_structures.task_config import TaskConfig
 from utils.general.helper import run_command, read_json, write_json
+from utils.general.pg_env_runner import wrap_pg_module_cmd
 import logging
 import os
 
@@ -43,7 +44,7 @@ class TaskEvaluator:
         if eval_command is not None:
             # try:
             args = f"--res_log_file {res_log_file} --agent_workspace {agent_workspace} --groundtruth_workspace {groundtruth_workspace} --launch_time \"{launch_time}\""
-            command = f"{eval_command} {args}"
+            command = wrap_pg_module_cmd(f"{eval_command} {args}")
             output, error, returncode = await run_command(command, debug=True)
             print("== Evaluation STDOUT ==")
             print(output)
