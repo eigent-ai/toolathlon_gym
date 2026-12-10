@@ -85,7 +85,8 @@ Concurrency is controlled by a FIFO-based semaphore — the first argument sets 
 | `MODEL` | `gemini-3-flash-preview` | Model name |
 | `PROVIDER` | `gemini` | Provider key (`gemini`, `openai`, `anthropic`, etc.) |
 | `MAX_STEPS` | `100` | Max agent steps per task |
-| `IMAGE` | `toolathlon_pack-toolathlon:latest` | Docker image to use |
+| `IMAGE` | `toolathlon_pack-toolathlon:latest` (falls back to `toolathlon-pack:latest`) | Docker image to use |
+| `PG_MODE` | `dedicated` | Postgres isolation mode: `dedicated` (one container per task) or `template` (shared Postgres with per-task `CREATE DATABASE ... TEMPLATE`, also selectable via `--shared-pg-template`) |
 | `GEMINI_API_KEY` | — | API key for Gemini provider |
 | `MODEL_API_KEY` | — | API key for other providers |
 | `MODEL_PLATFORM` | — | Platform override (e.g. `openai_compatible`) |

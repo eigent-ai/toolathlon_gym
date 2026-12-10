@@ -14,6 +14,7 @@ from utils.aux_tools.overlong_tool_manager import make_overlong_tools
 from utils.aux_tools.python_interpretor import make_python_execute
 from utils.data_structures.task_config import TaskConfig
 from utils.general.helper import copy_folder_contents, print_color
+from utils.general.pg_env_runner import wrap_pg_module_cmd
 from utils.mcp.tool_servers import build_mcp_clients
 
 
@@ -179,6 +180,7 @@ class TaskAgent:
             lt = self.task_config.launch_time or ""
             lt_clean = " ".join(lt.split()[:2])  # keep only "YYYY-MM-DD HH:MM:SS"
             cmd += f" --launch_time \"{lt_clean}\""
+            cmd = wrap_pg_module_cmd(cmd)
             if True:
                 print_color("[preprocess] running...", "yellow")
                 r = subprocess.run(cmd, shell=True, capture_output=not self.debug, text=True)
