@@ -29,39 +29,25 @@ DB_CONFIG = {
 
 PASS_COUNT = 0
 FAIL_COUNT = 0
-RUNTIME_INCONCLUSIVE = 0
-IN_RUNTIME_BLOCK = False
 
 
 def check(name, condition, detail=""):
-    global PASS_COUNT, FAIL_COUNT, RUNTIME_INCONCLUSIVE
+    global PASS_COUNT, FAIL_COUNT
     if condition:
         PASS_COUNT += 1
         print(f"  [PASS] {name}")
     else:
-        if IN_RUNTIME_BLOCK:
-            RUNTIME_INCONCLUSIVE += 1
-            detail_str = f": {detail[:300]}" if detail else ""
-            print(f"  [FAIL-runtime] {name}{detail_str}")
-        else:
-            FAIL_COUNT += 1
-            detail_str = f": {detail[:300]}" if detail else ""
-            print(f"  [FAIL] {name}{detail_str}")
+        FAIL_COUNT += 1
+        detail_str = f": {detail[:300]}" if detail else ""
+        print(f"  [FAIL] {name}{detail_str}")
 
 
 def check_google_form():
     """Check that a Google Form was created with the expected structure."""
-    global IN_RUNTIME_BLOCK
     print("\n=== Checking Google Form ===")
 
     conn = psycopg2.connect(**DB_CONFIG)
     cur = conn.cursor()
-
-    # Check total forms - if zero, all gform checks are runtime-inconclusive
-    cur.execute("SELECT COUNT(*) FROM gform.forms")
-    (n_forms,) = cur.fetchone()
-    if n_forms == 0:
-        IN_RUNTIME_BLOCK = True
 
     # Require exact title: "Lunch and Learn: Chinese Cooking Registration"
     cur.execute("""
@@ -79,7 +65,6 @@ def check_google_form():
     if not forms:
         cur.close()
         conn.close()
-        IN_RUNTIME_BLOCK = False
         return set()
 
     form_id = forms[0][0]
@@ -183,22 +168,15 @@ def check_google_form():
 
     cur.close()
     conn.close()
-    IN_RUNTIME_BLOCK = False
     return selected_dishes
 
 
 def check_calendar(selected_dishes=None):
     """Check Google Calendar event."""
-    global IN_RUNTIME_BLOCK
     print("\n=== Checking Google Calendar ===")
 
     conn = psycopg2.connect(**DB_CONFIG)
     cur = conn.cursor()
-
-    cur.execute("SELECT COUNT(*) FROM gcal.events")
-    (n_ev,) = cur.fetchone()
-    if n_ev == 0:
-        IN_RUNTIME_BLOCK = True
 
     # Require exact summary 'Lunch and Learn: Chinese Cooking'
     cur.execute("""
@@ -215,7 +193,6 @@ def check_calendar(selected_dishes=None):
     if not events:
         cur.close()
         conn.close()
-        IN_RUNTIME_BLOCK = False
         return
 
     event = events[0]
@@ -273,16 +250,10 @@ def check_calendar(selected_dishes=None):
 
 def check_notion(selected_dishes=None):
     """Check Notion page for cooking event planning."""
-    global IN_RUNTIME_BLOCK
     print("\n=== Checking Notion ===")
 
     conn = psycopg2.connect(**DB_CONFIG)
     cur = conn.cursor()
-
-    cur.execute("SELECT COUNT(*) FROM notion.pages")
-    (n_pages,) = cur.fetchone()
-    if n_pages == 0:
-        IN_RUNTIME_BLOCK = True
 
     # Find page titled exactly "Cooking Event Planning"
     cur.execute("SELECT id, properties FROM notion.pages")
@@ -314,7 +285,6 @@ def check_notion(selected_dishes=None):
     if target_pid is None:
         cur.close()
         conn.close()
-        IN_RUNTIME_BLOCK = False
         return
 
     # Gather block text for this specific page
@@ -361,16 +331,10 @@ def check_notion(selected_dishes=None):
 
 def check_emails(selected_dishes=None):
     """Check that announcement email was sent."""
-    global IN_RUNTIME_BLOCK
     print("\n=== Checking Emails ===")
 
     conn = psycopg2.connect(**DB_CONFIG)
     cur = conn.cursor()
-
-    cur.execute("SELECT COUNT(*) FROM email.messages")
-    (n_msgs,) = cur.fetchone()
-    if n_msgs == 0:
-        IN_RUNTIME_BLOCK = True
 
     # Require exact subject: "You're Invited: Lunch and Learn Chinese Cooking - March 20"
     cur.execute("""
@@ -393,7 +357,6 @@ def check_emails(selected_dishes=None):
     if not emails:
         cur.close()
         conn.close()
-        IN_RUNTIME_BLOCK = False
         return
 
     email_row = emails[0]
@@ -478,7 +441,6 @@ def main():
     print(f"\n=== SUMMARY ===")
     print(f"  Passed: {PASS_COUNT}")
     print(f"  Failed: {FAIL_COUNT}")
-    print(f"  Runtime-inconclusive: {RUNTIME_INCONCLUSIVE}")
     print(f"  Pass Rate: {pass_rate:.1%}")
     print(f"  Overall: {'PASS' if FAIL_COUNT == 0 else 'FAIL'}")
 
