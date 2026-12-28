@@ -51,6 +51,14 @@ bash scripts/run_containerized.sh howtocook-meal-plan-gcal 60
 
 Task output is written to `dumps/<task>/<timestamp>/` on the host. Full conversation trajectory is saved to `dumps/<task>/<timestamp>/<provider>_<model>/traj.json`. Per-turn LLM request/response logs (including raw messages and tool calls) are in `dumps/<task>/<timestamp>/<provider>_<model>/camel_logs/`.
 
+Evaluation keeps three files separate in the run directory: `traj_log.json` (the task configuration and status used for re-evaluation), `traj_log.evaluation.json` (the task evaluator's detailed report, when written), and `eval_res.json` (the runner's evaluation result and resume cache). For a custom run-log filename, the detailed report replaces its suffix with `.evaluation.json`. A fresh evaluation clears the previous detailed report before invoking its grader; the original `traj_log.json` and `traj.json` remain unchanged.
+
+Run the offline log-preservation regression with the Python dependencies from the Dockerfile installed:
+
+```bash
+python -m unittest discover -s tests -p test_evaluator_log_preservation.py
+```
+
 **Verify the setup:**
 
 ```bash

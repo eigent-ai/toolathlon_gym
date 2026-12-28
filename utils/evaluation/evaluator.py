@@ -4,6 +4,8 @@ from utils.data_structures.task_config import TaskConfig
 from utils.general.helper import run_command, read_json, write_json
 import logging
 import os
+import shlex
+from pathlib import Path
 
 class TaskEvaluator:
     """Task evaluator"""
@@ -25,7 +27,9 @@ class TaskEvaluator:
         task_config = TaskConfig.from_dict(dump_line['config'])
         task_status = dump_line['status']
         # Prepare information for evaluation
-        res_log_file = task_config.log_file
+        # The child evaluator writes its own report to --res_log_file. Keep
+        # the saved run record and the wrapper's eval_res.json cache separate.
+        res_log_file = Path(task_config.log_file).with_suffix(".evaluation.json")
         agent_workspace = task_config.agent_workspace
         groundtruth_workspace = task_config.evaluation.groundtruth_workspace
         eval_command = task_config.evaluation.evaluation_command
@@ -41,8 +45,15 @@ class TaskEvaluator:
 
         # Evaluate all content (only when task status is SUCCESS)
         if eval_command is not None:
-            # try:
-            args = f"--res_log_file {res_log_file} --agent_workspace {agent_workspace} --groundtruth_workspace {groundtruth_workspace} --launch_time \"{launch_time}\""
+            # A grader may fail before writing its report. Do not leave an
+            # earlier report looking like the result of this evaluation.
+            res_log_file.unlink(missing_ok=True)
+            args = shlex.join([
+                "--res_log_file", str(res_log_file),
+                "--agent_workspace", str(agent_workspace),
+                "--groundtruth_workspace", str(groundtruth_workspace),
+                "--launch_time", str(launch_time),
+            ])
             command = f"{eval_command} {args}"
             output, error, returncode = await run_command(command, debug=True)
             print("== Evaluation STDOUT ==")
